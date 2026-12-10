@@ -25,10 +25,3 @@ A front-end study project that monitors simulated field devices on an interactiv
 ## Built with
 HTML, CSS, JavaScript and Leaflet
 
-## Next steps
-- Migrate to React and TypeScript
-- Add automated tests
-- Add real offline support
-
-## About
-First version built with the help of AI (Claude). I am using it to learn and improve the project step by step.
