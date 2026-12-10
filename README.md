@@ -4,7 +4,8 @@ A front-end study project that monitors simulated field devices on an interactiv
 
 ## 🔗 [Live demo](https://alessandra60.github.io/dashboard-monitoramento/)
 
-![Dashboard showing a map of devices, status cards, device list and temperature chart](screenshot.png)
+<img width="1890" height="1302" alt="image" src="https://github.com/user-attachments/assets/b2cc3bb9-d306-45f2-b52b-1c7dfb5dc2ac" />
+
 
 ## Features
 - Interactive map of Toronto with device locations
