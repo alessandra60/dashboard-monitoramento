@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -42,8 +42,10 @@ h2 { font-size: .95rem; margin-bottom: 10px; }
 button { min-height: 44px; border: 0; border-radius: 8px; padding: 0 12px;
          background: #334155; color: var(--texto); cursor: pointer; font: inherit; }
 button.ativo { background: var(--destaque); color: #000; }
-.dispositivo { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.dispositivo { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; margin-bottom: 6px; }
 .dispositivo.selecionado { outline: 2px solid var(--destaque); }
+.dispositivo span:first-child { white-space: nowrap; }
+.dispositivo span:last-child { text-align: right; }
 .status-ok { color: var(--ok); }
 .status-alerta { color: var(--alerta); font-weight: bold; }
 
@@ -65,35 +67,35 @@ canvas { width: 100%; height: 160px; }
 </head>
 <body>
 <div class="app">
-  <aside aria-label="Dispositivos e filtros">
+  <aside aria-label="Devices and filters">
     <h1>Field Monitoring</h1>
-    <p class="suave">Dados simulados</p>
-    <div class="filtros" role="group" aria-label="Filtrar dispositivos">
-      <button class="ativo" data-filtro="todos" aria-pressed="true">Todos</button>
+    <p class="suave">Simulated data</p>
+    <div class="filtros" role="group" aria-label="Filter devices">
+      <button class="ativo" data-filtro="todos" aria-pressed="true">All</button>
       <button data-filtro="online" aria-pressed="false">Normal</button>
-      <button data-filtro="alerta" aria-pressed="false">Alertas</button>
+      <button data-filtro="alerta" aria-pressed="false">Alerts</button>
     </div>
     <div id="lista"></div>
-    <button id="pausar">Pausar atualização</button>
+    <button id="pausar">Pause updates</button>
   </aside>
 
   <main>
     <div id="aviso-offline" role="status" hidden>
-      Você está offline. Os dados salvos continuam disponíveis, mas o mapa de fundo pode não carregar.
+      You are offline. Saved data is still available, but the background map may not load.
     </div>
     <div id="aviso-alerta" role="alert" hidden></div>
 
     <section class="cartoes">
-      <div class="cartao"><span class="suave">Dispositivos</span><strong id="total">0</strong></div>
-      <div class="cartao"><span class="suave">Normais</span><strong id="online" class="status-ok">0</strong></div>
-      <div class="cartao"><span class="suave">Alertas</span><strong id="alertas" class="status-alerta">0</strong></div>
+      <div class="cartao"><span class="suave">Devices</span><strong id="total">0</strong></div>
+      <div class="cartao"><span class="suave">Normal</span><strong id="online" class="status-ok">0</strong></div>
+      <div class="cartao"><span class="suave">Alerts</span><strong id="alertas" class="status-alerta">0</strong></div>
     </section>
 
-    <div id="mapa" role="region" aria-label="Mapa dos dispositivos. A lista de dispositivos traz o status de cada um."></div>
+    <div id="mapa" role="region" aria-label="Device map. The device list shows the status of each one."></div>
 
     <section class="cartao">
-      <h2 id="titulo-grafico">Telemetria</h2>
-      <canvas id="grafico" width="800" height="160" role="img" aria-label="Gráfico de temperatura"></canvas>
+      <h2 id="titulo-grafico">Telemetry</h2>
+      <canvas id="grafico" width="800" height="160" role="img" aria-label="Temperature chart"></canvas>
       <p class="suave" id="detalhes"></p>
     </section>
   </main>
@@ -101,10 +103,10 @@ canvas { width: 100%; height: 160px; }
 
 <script>
 /* ===== 1. CONFIGURAÇÃO ===== */
-const CENTRO = [-23.5874, -46.6576]; // latitude e longitude (mude para onde quiser)
+const CENTRO = [43.6532, -79.3832]; // Toronto: latitude e longitude
 const LIMITE_TEMPERATURA = 38;       // acima disso, gera alerta
 const LIMITE_BATERIA = 20;           // abaixo disso, gera alerta
-const CHAVE = 'field-dashboard';     // nome usado para salvar no navegador
+const CHAVE = 'field-dashboard-toronto';     // nome usado para salvar no navegador
 
 /* ===== 2. DADOS ===== */
 function criarDispositivos() {
@@ -139,6 +141,14 @@ let selecionado = 0;
 const emAlerta = d => d.temperatura > LIMITE_TEMPERATURA || d.bateria < LIMITE_BATERIA;
 const el = id => document.getElementById(id);
 
+// explica por que o dispositivo está em alerta
+function motivos(d) {
+  const lista = [];
+  if (d.temperatura > LIMITE_TEMPERATURA) lista.push('high temperature');
+  if (d.bateria < LIMITE_BATERIA) lista.push('low battery');
+  return lista.join(' and ');
+}
+
 /* ===== 3. MAPA ===== */
 let mapa = null;
 let marcadores = [];
@@ -153,7 +163,7 @@ if (window.L) { // só funciona se a biblioteca carregou (precisa de internet)
       .on('click', () => { selecionado = i; desenharTela(); })
       .addTo(mapa));
 } else {
-  el('mapa').textContent = 'Mapa indisponível sem internet.';
+  el('mapa').textContent = 'Map unavailable without an internet connection.';
 }
 
 /* ===== 4. LISTA (os botões são criados uma vez só) ===== */
@@ -176,7 +186,7 @@ function desenharTela() {
   el('alertas').textContent = comAlerta.length;
 
   el('aviso-alerta').hidden = comAlerta.length === 0;
-  const textoAlerta = '⚠ Atenção: ' + comAlerta.map(d => d.nome).join(', ');
+  const textoAlerta = '⚠ Warning: ' + comAlerta.map(d => d.nome + ' (' + motivos(d) + ')').join(', ');
   if (el('aviso-alerta').textContent !== textoAlerta) el('aviso-alerta').textContent = textoAlerta;
 
   dispositivos.forEach((d, i) => {
@@ -187,7 +197,7 @@ function desenharTela() {
     botao.setAttribute('aria-pressed', i === selecionado); // informa qual está selecionado
     botao.className = 'dispositivo' + (i === selecionado ? ' selecionado' : '');
     botao.innerHTML = `<span>${d.nome}</span>
-      <span class="${alerta ? 'status-alerta' : 'status-ok'}">${alerta ? 'Alerta' : 'Normal'}</span>`;
+      <span class="${alerta ? 'status-alerta' : 'status-ok'}">${alerta ? 'Alert: ' + motivos(d) : 'Normal'}</span>`;
 
     if (mapa) {
       marcadores[i].setLatLng([d.lat, d.lng]);
@@ -225,11 +235,11 @@ function desenharGrafico(d) {
 
   // descrição do gráfico para leitores de tela
   canvas.setAttribute('aria-label',
-    `Gráfico de temperatura de ${d.nome}. Atual: ${d.temperatura.toFixed(1)} graus. Limite de alerta: ${LIMITE_TEMPERATURA} graus.`);
+    `Temperature chart for ${d.nome}. Current: ${d.temperatura.toFixed(1)} degrees Celsius. Alert limit: ${LIMITE_TEMPERATURA} degrees.`);
 
-  el('titulo-grafico').textContent = 'Temperatura: ' + d.nome;
+  el('titulo-grafico').textContent = 'Temperature: ' + d.nome;
   el('detalhes').textContent =
-    `Agora: ${d.temperatura.toFixed(1)} °C · Bateria: ${d.bateria.toFixed(0)}%`;
+    `Now: ${d.temperatura.toFixed(1)} °C · Battery: ${d.bateria.toFixed(0)}%`;
 }
 
 /* ===== 7. SIMULAÇÃO EM TEMPO REAL ===== */
@@ -271,10 +281,10 @@ el('pausar').onclick = () => {
   if (relogio) {
     clearInterval(relogio);
     relogio = null;
-    el('pausar').textContent = 'Retomar atualização';
+    el('pausar').textContent = 'Resume updates';
   } else {
     relogio = setInterval(atualizar, 2000);
-    el('pausar').textContent = 'Pausar atualização';
+    el('pausar').textContent = 'Pause updates';
   }
 };
 </script>
