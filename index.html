@@ -16,8 +16,8 @@
   --painel: #1e293b;
   --texto: #f1f5f9;
   --suave: #94a3b8;
-  --ok: #22c55e;
-  --alerta: #ef4444;
+  --ok: #4ade80;
+  --alerta: #fca5a5;
   --destaque: #38bdf8;
 }
 
@@ -38,7 +38,7 @@ h2 { font-size: .95rem; margin-bottom: 10px; }
 #mapa { height: 420px; border-radius: 12px; background: var(--painel); }
 
 /* ===== 3. BOTÕES E LISTA ===== */
-.filtros { display: flex; gap: 6px; margin: 16px 0 10px; }
+.filtros { flex-wrap: wrap; display: flex; gap: 6px; margin: 16px 0 10px; }
 button { min-height: 44px; border: 0; border-radius: 8px; padding: 0 12px;
          background: #334155; color: var(--texto); cursor: pointer; font: inherit; }
 button.ativo { background: var(--destaque); color: #000; }
@@ -51,28 +51,30 @@ button.ativo { background: var(--destaque); color: #000; }
 #aviso-alerta { background: #7f1d1d; }
 #aviso-offline { background: #78350f; }
 [hidden] { display: none !important; }
+button:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+#pausar { margin-top: 12px; width: 100%; }
 
 canvas { width: 100%; height: 160px; }
 
 /* ===== 4. TABLETS E CELULARES ===== */
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; }
-  aside { order: 2; }
   #mapa { height: 340px; }
 }
 </style>
 </head>
 <body>
 <div class="app">
-  <aside>
+  <aside aria-label="Dispositivos e filtros">
     <h1>Field Monitoring</h1>
     <p class="suave">Dados simulados</p>
-    <div class="filtros">
-      <button class="ativo" data-filtro="todos">Todos</button>
-      <button data-filtro="online">Normal</button>
-      <button data-filtro="alerta">Alertas</button>
+    <div class="filtros" role="group" aria-label="Filtrar dispositivos">
+      <button class="ativo" data-filtro="todos" aria-pressed="true">Todos</button>
+      <button data-filtro="online" aria-pressed="false">Normal</button>
+      <button data-filtro="alerta" aria-pressed="false">Alertas</button>
     </div>
     <div id="lista"></div>
+    <button id="pausar">Pausar atualização</button>
   </aside>
 
   <main>
@@ -87,11 +89,11 @@ canvas { width: 100%; height: 160px; }
       <div class="cartao"><span class="suave">Alertas</span><strong id="alertas" class="status-alerta">0</strong></div>
     </section>
 
-    <div id="mapa"></div>
+    <div id="mapa" role="region" aria-label="Mapa dos dispositivos. A lista de dispositivos traz o status de cada um."></div>
 
     <section class="cartao">
       <h2 id="titulo-grafico">Telemetria</h2>
-      <canvas id="grafico" width="800" height="160"></canvas>
+      <canvas id="grafico" width="800" height="160" role="img" aria-label="Gráfico de temperatura"></canvas>
       <p class="suave" id="detalhes"></p>
     </section>
   </main>
@@ -182,6 +184,7 @@ function desenharTela() {
     const visivel = filtro === 'todos' || (filtro === 'alerta') === alerta;
     const botao = botoes[i];
     botao.hidden = !visivel;
+    botao.setAttribute('aria-pressed', i === selecionado); // informa qual está selecionado
     botao.className = 'dispositivo' + (i === selecionado ? ' selecionado' : '');
     botao.innerHTML = `<span>${d.nome}</span>
       <span class="${alerta ? 'status-alerta' : 'status-ok'}">${alerta ? 'Alerta' : 'Normal'}</span>`;
@@ -220,6 +223,10 @@ function desenharGrafico(d) {
   c.stroke();
   c.lineWidth = 1;
 
+  // descrição do gráfico para leitores de tela
+  canvas.setAttribute('aria-label',
+    `Gráfico de temperatura de ${d.nome}. Atual: ${d.temperatura.toFixed(1)} graus. Limite de alerta: ${LIMITE_TEMPERATURA} graus.`);
+
   el('titulo-grafico').textContent = 'Temperatura: ' + d.nome;
   el('detalhes').textContent =
     `Agora: ${d.temperatura.toFixed(1)} °C · Bateria: ${d.bateria.toFixed(0)}%`;
@@ -243,7 +250,10 @@ function atualizar() {
 document.querySelectorAll('[data-filtro]').forEach(botao => {
   botao.onclick = () => {
     filtro = botao.dataset.filtro;
-    document.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('ativo', b === botao));
+    document.querySelectorAll('[data-filtro]').forEach(b => {
+      b.classList.toggle('ativo', b === botao);
+      b.setAttribute('aria-pressed', b === botao);
+    });
     desenharTela();
   };
 });
@@ -254,7 +264,19 @@ window.addEventListener('offline', verificarConexao);
 
 verificarConexao();
 atualizar();
-setInterval(atualizar, 2000); // atualiza a cada 2 segundos
+let relogio = setInterval(atualizar, 2000); // atualiza a cada 2 segundos
+
+// permite parar o conteúdo que muda sozinho (WCAG 2.2.2)
+el('pausar').onclick = () => {
+  if (relogio) {
+    clearInterval(relogio);
+    relogio = null;
+    el('pausar').textContent = 'Retomar atualização';
+  } else {
+    relogio = setInterval(atualizar, 2000);
+    el('pausar').textContent = 'Pausar atualização';
+  }
+};
 </script>
 </body>
 </html>
